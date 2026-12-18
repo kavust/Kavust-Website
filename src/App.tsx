@@ -653,11 +653,9 @@ export default function App() {
       " Sommelier · San Francisco Bay Area";
   }, [lang, tr, events, detail]);
   useEffect(() => {
-    if (location.hash === "#experience") {
-      const el = document.querySelector("details#experience");
-      el?.setAttribute("open", "");
-      el?.scrollIntoView();
-    }
+    const anchor = document.getElementById(location.hash.slice(1));
+    if (anchor instanceof HTMLDetailsElement) anchor.open = true;
+    anchor?.scrollIntoView({ behavior: "instant" });
   }, []);
   return (
     <div id="top">
