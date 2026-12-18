@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react';
-import type { Language } from '@/i18n';
-import './WineAtlas.css';
+import { useEffect, useRef } from "react";
+import type { Language } from "@/i18n";
+import "./WineAtlas.css";
 
 declare global {
-  interface Window { d3?: unknown }
+  interface Window {
+    d3?: unknown;
+  }
 }
 
 const atlasMarkup = `
@@ -24,17 +26,23 @@ const atlasMarkup = `
 function loadD3() {
   if (window.d3) return Promise.resolve();
   return new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>('script[data-kavust-d3]');
+    const existing = document.querySelector<HTMLScriptElement>(
+      "script[data-kavust-d3]",
+    );
     if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('D3 could not load')), { once: true });
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error("D3 could not load")),
+        { once: true },
+      );
       return;
     }
-    const script = document.createElement('script');
+    const script = document.createElement("script");
     script.src = `${import.meta.env.BASE_URL}wine-atlas/d3.min.js`;
-    script.dataset.kavustD3 = 'true';
+    script.dataset.kavustD3 = "true";
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('D3 could not load'));
+    script.onerror = () => reject(new Error("D3 could not load"));
     document.head.append(script);
   });
 }
@@ -46,15 +54,46 @@ export default function WineAtlas({ language }: { language: Language }) {
     const element = root.current;
     if (!element) return;
     let cancelled = false;
-    loadD3()
-      .then(() => import('../wine-atlas/appInline.js'))
-      .then(({ mountWineAtlas }) => { if (!cancelled) mountWineAtlas(element); })
-      .catch(() => {
-        const loading = element.querySelector('#load-state');
-        if (loading) loading.textContent = language === 'en' ? 'The map could not load. Please refresh.' : 'Harita yüklenemedi. Lütfen sayfayı yenileyin.';
-      });
-    return () => { cancelled = true; };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        loadD3()
+          .then(() => import("../wine-atlas/appInline.js"))
+          .then(({ mountWineAtlas }) => {
+            if (!cancelled) mountWineAtlas(element);
+          })
+          .catch(() => {
+            const loading = element.querySelector("#load-state");
+            if (loading)
+              loading.textContent =
+                language === "en"
+                  ? "The map could not load. Please refresh."
+                  : "Harita yüklenemedi. Lütfen sayfayı yenileyin.";
+          });
+      },
+      { rootMargin: "500px" },
+    );
+    observer.observe(element);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
   }, [language]);
 
-  return <section id="wine-atlas" aria-label={language === 'en' ? 'World Wine Atlas' : 'Dünya Şarap Atlası'} className="relative w-full bg-black-deep scroll-mt-28"><div ref={root} key={language} data-lang={language} className="wine-atlas-inline" dangerouslySetInnerHTML={{ __html: atlasMarkup }} /></section>;
+  return (
+    <section
+      id="wine-atlas"
+      aria-label={language === "en" ? "World Wine Atlas" : "Dünya Şarap Atlası"}
+      className="relative w-full bg-black-deep scroll-mt-28"
+    >
+      <div
+        ref={root}
+        key={language}
+        data-lang={language}
+        className="wine-atlas-inline"
+        dangerouslySetInnerHTML={{ __html: atlasMarkup }}
+      />
+    </section>
+  );
 }
