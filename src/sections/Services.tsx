@@ -82,9 +82,9 @@ export default function Services() {
               <img
                 src={`${import.meta.env.BASE_URL}${service.image}`}
                 alt=""
-                className="absolute inset-0 h-full w-full object-cover opacity-40 transition-transform duration-700 group-hover:scale-105"
+                className="absolute inset-0 h-full w-full object-cover opacity-50 transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-black-deep/55 via-black-deep/75 to-black-deep/95" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black-deep/50 via-black-deep/70 to-black-deep/90" />
               {/* Number */}
               <span className="absolute top-6 right-6 z-10 text-gold/40 text-5xl font-serif">
                 {service.number}

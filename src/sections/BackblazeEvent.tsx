@@ -88,10 +88,10 @@ export default function BackblazeEvent() {
           ref={parallaxRef}
           src={heroImage}
           alt="Backblaze executive private dinner"
-          className="absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-300"
+          className="absolute inset-0 h-full w-full object-cover opacity-65 transition-transform duration-300"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black-deep/70 via-black-deep/45 to-black-deep" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,transparent_0%,rgba(8,8,8,0.42)_55%,#080808_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,transparent_0%,rgba(16,16,16,0.38)_55%,#101010_100%)]" />
 
         <div className={`relative z-10 mx-auto flex min-h-[calc(100vh-5rem)] max-w-7xl flex-col justify-end px-8 pb-20 transition-all duration-1000 lg:px-16 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
           <a
@@ -189,7 +189,7 @@ export default function BackblazeEvent() {
                 src={image.file}
                 alt={image.alt}
                 loading={index > 2 ? 'lazy' : 'eager'}
-                className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-95"
+                className="h-full w-full object-cover opacity-90 transition duration-700 group-hover:scale-105 group-hover:opacity-95"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />
             </figure>

@@ -30,8 +30,8 @@ export default function Hero() {
         className="absolute right-0 top-0 w-full lg:w-2/3 h-full"
       >
         {/* Gradient overlays for better text readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black-deep via-black-deep/70 to-transparent z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black-deep/50 via-transparent to-black-deep/30 z-10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black-deep via-black-deep/60 to-transparent z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black-deep/40 via-transparent to-black-deep/20 z-10" />
         <img
           src={`${import.meta.env.BASE_URL}images/ibrahim-kavust.jpg`}
           alt="İbrahim Kavüşt"

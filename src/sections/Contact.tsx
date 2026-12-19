@@ -94,7 +94,7 @@ export default function Contact() {
           alt=""
           aria-hidden="true"
           className="absolute left-0 top-24 h-auto w-full object-contain opacity-40 sm:inset-0 sm:h-full sm:w-full sm:object-cover"
-          style={{ filter: 'brightness(0.72)' }}
+          style={{ filter: 'brightness(0.88)' }}
         />
         <div className="absolute inset-0 bg-black/20" />
         <div className="absolute inset-0 bg-gradient-to-b from-black-deep/70 via-transparent to-black-deep/70" />

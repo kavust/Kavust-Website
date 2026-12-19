@@ -123,11 +123,11 @@ export default function Experience() {
       />
       <div
         ref={restaurantBackgroundRef}
-        className="absolute inset-x-0 top-[40rem] h-[42rem] bg-black/55 bg-cover bg-center bg-no-repeat bg-blend-multiply opacity-0 transition-opacity duration-500 [mask-image:linear-gradient(to_bottom,transparent_0%,black_14%,black_78%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_14%,black_78%,transparent_100%)] lg:top-[42rem] lg:h-[46rem]"
+        className="absolute inset-x-0 top-[40rem] h-[42rem] bg-black/45 bg-cover bg-center bg-no-repeat bg-blend-multiply opacity-0 transition-opacity duration-500 [mask-image:linear-gradient(to_bottom,transparent_0%,black_14%,black_78%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_14%,black_78%,transparent_100%)] lg:top-[42rem] lg:h-[46rem]"
         style={{ backgroundImage: `url(${import.meta.env.BASE_URL}images/experience-restaurant-interior.jpg)` }}
         aria-hidden="true"
       />
-      <div className="absolute inset-x-0 top-0 h-[40rem] bg-gradient-to-b from-black-matte/55 via-black-matte/80 to-black-matte lg:inset-0 lg:h-auto lg:bg-black-matte/85" aria-hidden="true" />
+      <div className="absolute inset-x-0 top-0 h-[40rem] bg-gradient-to-b from-black-matte/50 via-black-matte/75 to-black-matte lg:inset-0 lg:h-auto lg:bg-black-matte/65" aria-hidden="true" />
       {/* Decorative elements */}
       <div className="absolute top-0 right-0 w-1/3 h-full bg-gradient-to-l from-gold/5 to-transparent" />
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-gold/5 rounded-full blur-3xl" />

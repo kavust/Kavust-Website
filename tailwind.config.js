@@ -17,10 +17,10 @@ module.exports = {
           muted: "#6b5a2a",
         },
         black: {
-          deep: "#080808",
-          matte: "#0a0a0a",
-          light: "#111111",
-          card: "#0d0d0d",
+          deep: "#101010",
+          matte: "#131313",
+          light: "#1a1a1a",
+          card: "#171717",
         },
         primary: {
           DEFAULT: "hsl(var(--primary))",

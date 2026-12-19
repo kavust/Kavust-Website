@@ -53,7 +53,7 @@ export default function Events() {
                 <img
                   src={image}
                   alt="Backblaze executive private event"
-                  className="h-full w-full object-cover opacity-75 transition duration-700 group-hover:scale-105 group-hover:opacity-90"
+                  className="h-full w-full object-cover opacity-85 transition duration-700 group-hover:scale-105 group-hover:opacity-90"
                   loading="lazy"
                 />
                 <div className="absolute inset-0 bg-black/20" />

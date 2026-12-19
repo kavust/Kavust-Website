@@ -66,7 +66,7 @@ export default function About() {
         style={{ backgroundImage: `url(${import.meta.env.BASE_URL}images/about-wine-table.jpeg)` }}
         aria-hidden="true"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-black-deep/55 via-black-deep/85 to-black-deep lg:bg-black-deep/80" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black-deep/50 via-black-deep/80 to-black-deep lg:bg-black-deep/65" aria-hidden="true" />
       {/* Decorative line */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-24 bg-gradient-to-b from-gold/50 to-transparent" />
 
