@@ -7,15 +7,14 @@ import {
   ArrowRight,
   X,
   Plus,
-  Globe2,
   Instagram,
   Linkedin,
   Facebook,
 } from "lucide-react";
-import WineAtlas from "./sections/WineAtlas";
+import WineAtlas, { loadD3 } from "./sections/WineAtlas";
 import type { Language } from "./i18n";
-import "@fontsource/anton/latin-400.css";
-import "@fontsource/anton/latin-ext-400.css";
+import "@fontsource/bodoni-moda/400.css";
+
 import "@fontsource-variable/manrope";
 import "@fontsource/bodoni-moda/400-italic.css";
 import "./edition.css";
@@ -138,24 +137,6 @@ function Sound({ tr }: { tr: boolean }) {
   );
 }
 
-function Portrait() {
-  return (
-    <svg className="portrait" viewBox="0 0 574 800" aria-hidden="true">
-      <defs>
-        <clipPath id="tailor">
-          <path d="M24 800 Q12 732 44 544 Q43 524 61 463 Q68 440 106 420 L186 358 210 322 225 297 221 263 Q207 266 193 224 Q186 192 209 208 L202 187 Q184 81 266 69 Q292 45 350 78 Q382 100 370 138 L377 165 375 210 Q391 194 376 249 L365 290 340 330 334 359 341 396 399 445 Q421 469 422 590 L415 692 418 800Z" />
-        </clipPath>
-      </defs>
-      <image
-        href="/images/ibrahim-kavust.jpg"
-        width="574"
-        height="800"
-        clipPath="url(#tailor)"
-      />
-    </svg>
-  );
-}
-
 function Header({ tr, toggle }: { tr: boolean; toggle: () => void }) {
   const menu = useRef<HTMLDialogElement>(null);
   const [solid, set] = useState(scrollY > 30);
@@ -165,6 +146,7 @@ function Header({ tr, toggle }: { tr: boolean; toggle: () => void }) {
     return () => window.removeEventListener("scroll", update);
   }, []);
   const links = [
+    ["/#pairings", tr ? "Tadım" : "Pairings"],
     ["/#about", tr ? "Hakkımda" : "About"],
     ["/#services", tr ? "Hizmetler" : "Services"],
     ["/events", tr ? "Etkinlikler" : "Events"],
@@ -223,67 +205,370 @@ function Header({ tr, toggle }: { tr: boolean; toggle: () => void }) {
   );
 }
 
+function Globe() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const ctx = el.getContext("2d")!;
+    let cancelled = false,
+      frame = 0;
+    const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    Promise.all([
+      loadD3(),
+      fetch("/wine-atlas/world.json").then((r) => r.json()),
+    ])
+      .then(([, world]) => {
+        if (cancelled) return;
+        const d3 = window.d3 as {
+          geoArea: (shape: unknown) => number;
+          geoOrthographic: () => Projection;
+          geoPath: (
+            p: Projection,
+            c: CanvasRenderingContext2D,
+          ) => (shape: unknown) => void;
+          geoGraticule10: () => unknown;
+        };
+        interface Projection {
+          scale: (n: number) => Projection;
+          translate: (p: number[]) => Projection;
+          rotate: (p: number[]) => Projection;
+        }
+        for (const f of world.features) {
+          const polygons: number[][][][] =
+            f.geometry.type === "Polygon"
+              ? [f.geometry.coordinates]
+              : f.geometry.coordinates;
+          for (const coordinates of polygons) {
+            if (d3.geoArea({ type: "Polygon", coordinates }) > 2 * Math.PI)
+              coordinates.forEach((r) => r.reverse());
+          }
+        }
+        const globe = d3.geoOrthographic().scale(420).translate([450, 450]);
+        const draw = d3.geoPath(globe, ctx);
+        const grid = d3.geoGraticule10();
+        const regions = new Set([
+          "TUR",
+          "FRA",
+          "ITA",
+          "ESP",
+          "GEO",
+          "PRT",
+          "ARG",
+          "USA",
+          "ZAF",
+          "AUS",
+          "NZL",
+          "CHL",
+          "DEU",
+          "GRC",
+        ]);
+        let last = -100;
+        const start = performance.now();
+        function spin(t: number) {
+          if (cancelled) return;
+          if (!still) frame = requestAnimationFrame(spin);
+          if (t - last < 95 || el.getBoundingClientRect().bottom < 0) return;
+          last = t;
+          globe.rotate([-18 + (t - start) * 0.002, -29, -14]);
+          ctx.clearRect(0, 0, 900, 900);
+          ctx.beginPath();
+          draw({ type: "Sphere" });
+          ctx.strokeStyle = "#d7af77";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.beginPath();
+          draw(grid);
+          ctx.strokeStyle = "#e7ba803f";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.strokeStyle = "#eecf9399";
+          for (const f of world.features) {
+            ctx.beginPath();
+            draw(f);
+            ctx.fillStyle = regions.has(f.properties.id)
+              ? "#bc815a99"
+              : "#56342770";
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        spin(start);
+      })
+      .catch(() => {
+        el.hidden = true;
+      });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return (
+    <canvas
+      aria-hidden="true"
+      className="celestial"
+      width="900"
+      height="900"
+      ref={ref}
+    />
+  );
+}
+
 function Hero({ tr }: { tr: boolean }) {
+  const [scene, set] = useState(0);
+  const touch = useRef([0, 0]);
+  const advance = (step: number) => set((i) => (i + step + 3) % 3);
+  const chapters = [
+    [
+      tr ? "Özel Sommelier" : "Private Sommelier",
+      "İbrahim",
+      "Kavüşt",
+      tr ? "Davet planla" : "Plan a dinner",
+      "#contact",
+    ],
+    [
+      tr ? "San Francisco • Etkinlikler" : "San Francisco • Events",
+      tr ? "Özel" : "Private",
+      tr ? "Davetler" : "Evenings",
+      tr ? "Geceye katıl" : "Inside the dinner",
+      eventPath,
+    ],
+    [
+      tr ? "Ülkeler ve üzümler" : "Regions & varieties",
+      tr ? "Şarap" : "Wine",
+      tr ? "Atlası" : "Atlas",
+      tr ? "Haritayı keşfet" : "Explore the map",
+      "#wine-atlas",
+    ],
+  ];
+  const [role, first, second, label, href] = chapters[scene];
   return (
     <section
+      className={"cinema scene" + scene}
       id="home"
-      className="stage"
-      onPointerMove={(e) => {
-        if (e.pointerType === "mouse")
-          e.currentTarget.style.setProperty(
-            "--drift",
-            (e.clientX / innerWidth - 0.5) * 18 + "px",
-          );
+      aria-label={tr ? "Vitrin" : "Highlights"}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") advance(1);
+        if (e.key === "ArrowLeft") advance(-1);
+      }}
+      onTouchStart={(e) =>
+        (touch.current = [e.touches[0].clientX, e.touches[0].clientY])
+      }
+      onTouchEnd={(e) => {
+        const dx = e.changedTouches[0].clientX - touch.current[0];
+        if (
+          Math.abs(dx) > 55 &&
+          Math.abs(dx) >
+            Math.abs(e.changedTouches[0].clientY - touch.current[1]) * 1.8
+        )
+          advance(dx < 0 ? 1 : -1);
       }}
     >
-      <div className="haze" />
-      <h1>
-        <span className="sr-only">İbrahim Kavüşt</span>
-        <span aria-hidden="true">KAVÜŞT</span>
-      </h1>
-      <Portrait />
-      <div className="shade" />
-      <div className="billing">
-        <div className="mobile-name micro">İbrahim Kavüşt</div>
-        <p className="micro">
-          <i />
-          San Francisco Bay Area
-        </p>
-        <h2>
-          {tr ? "Özel" : "Private"} <em>Sommelier</em>
-        </h2>
-        <a className="pill micro" href="#contact">
-          {tr ? "Davet planla" : "Plan a dinner"} <ArrowUpRight size={17} />
-        </a>
-      </div>
-      <a className="feature" href={eventPath}>
-        <div>
+      <div className="screen" key={scene}>
+        {scene === 2 ? (
+          <Globe />
+        ) : (
           <img
-            src={gallery[1].file}
             alt=""
-            onError={(e) => (e.currentTarget.src = pour)}
+            src={scene === 0 ? "/images/crystal.webp" : gallery[4].file}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              if (!e.currentTarget.src.endsWith(room))
+                e.currentTarget.src = room;
+            }}
           />
-          <ArrowUpRight />
+        )}
+      </div>
+      <div className="motes" aria-hidden="true">
+        {Array.from({ length: 32 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: ((i * 47) % 100) + "%",
+              top: ((i * 73) % 95) + "%",
+              animationDuration: 9 + (i % 8) + "s",
+              animationDelay: -i * 0.83 + "s",
+            }}
+          />
+        ))}
+      </div>
+      <div className="titleblock" aria-live="polite">
+        <div key={scene}>
+          <div className="role micro">
+            <span /> {role}
+          </div>
+          <h1>
+            {first}
+            <em>{second}</em>
+          </h1>
+          <a className="reserve micro" href={href}>
+            {label}
+            <ArrowUpRight size={19} strokeWidth={1.35} />
+          </a>
         </div>
-        <small className="micro">
-          {tr ? "Etkinlik arşivi" : "Event archive"}
-        </small>
-        Backblaze <em>№ 01</em>
-      </a>
-      <div className="base micro">
-        <span>İbrahim Kavüşt</span>
-        <a className="mobile-event" href="/events">
-          {tr ? "Etkinlikler" : "Events"}
-          <ArrowUpRight size={14} />
+      </div>
+      <div className="filmfoot">
+        <div className="transport">
+          <button
+            aria-label={tr ? "Önceki" : "Previous"}
+            onClick={() => advance(-1)}
+          >
+            <ArrowLeft />
+          </button>
+          <button
+            aria-label={tr ? "Sonraki" : "Next"}
+            onClick={() => advance(1)}
+          >
+            <ArrowRight />
+          </button>
+          <span>0{scene + 1}</span>
+          <div className="track">
+            {chapters.map(([title], i) => (
+              <button
+                key={i}
+                aria-label={title}
+                aria-pressed={scene === i}
+                onClick={() => set(i)}
+              />
+            ))}
+          </div>
+          <span>03</span>
+        </div>
+        <a href="#pairings" className="down micro">
+          <ArrowDown size={16} />
+          {tr ? "Keşfet" : "Scroll"}
         </a>
-        <a href="#about">
-          <ArrowDown size={17} />
-          {tr ? "Keşfet" : "Scroll to explore"}
-        </a>
-        <a href="#wine-atlas">
-          <Globe2 size={16} />
-          {tr ? "Şarap Atlası" : "Wine Atlas"}
-        </a>
+        <div className="location micro">
+          <i /> San Francisco Bay Area
+        </div>
+      </div>
+    </section>
+  );
+}
+function Pairings({ tr }: { tr: boolean }) {
+  const [index, choose] = useState(0);
+  const courses = [
+    [
+      "İstiridye",
+      "Oysters",
+      "Chablis",
+      "Bourgogne · France",
+      "#f7e6a5",
+      "Limon yerine bir yudum Chablis. Canlı asiditesi istiridyenin tuzlu tadını öne çıkarır.",
+      "Try a sip of Chablis in place of lemon. Its bright acidity brings out the briny finish of the oyster.",
+    ],
+    [
+      "Izgara levrek",
+      "Grilled sea bass",
+      "Emir",
+      "Kapadokya · Türkiye",
+      "#deb55e",
+      "Levrek ızgaradan hafif bir is tadı alır. Emir’in narenciye notaları balığın ince dokusunu bastırmadan bu tada canlılık katar.",
+      "A little smoke from the grill goes a long way with sea bass. The citrus notes in Emir lift that smoky edge without overwhelming the delicate fish.",
+    ],
+    [
+      "Mantarlı risotto",
+      "Mushroom risotto",
+      "Pinot Noir",
+      "Sonoma Coast · California",
+      "#c73139",
+      "Pinot Noir’ın orman toprağını anımsatan kokusu mantarla buluşur. Asiditesi tereyağlı pirincin ardından damağı tazeler.",
+      "The earthy side of Pinot Noir echoes the mushrooms. Its acidity refreshes the palate after a spoonful of buttery rice.",
+    ],
+    [
+      "Kuzu pirzola",
+      "Lamb chops",
+      "Öküzgözü",
+      "Elazığ · Türkiye",
+      "#8c0925",
+      "Kuzu pirzolanın kızarmış kenarlarıyla Öküzgözü’nün vişne tadını birlikte dene. Şarabın asiditesi kuzunun yağını dengeler.",
+      "Try the browned edge of the lamb with the sour cherry notes of Öküzgözü. The acidity balances the richness of the chop.",
+    ],
+    [
+      "Cevizli tart",
+      "Walnut tart",
+      "Tawny Port",
+      "Douro · Portugal",
+      "#ba5d20",
+      "Tawny Port’un kavrulmuş fındık ve karamel notaları tartın cevizli dolgusunu tamamlar. Küçük bir kadeh yeter.",
+      "Toasted nuts and caramel in a Tawny Port pick up the roasted walnuts in the filling. A small pour is plenty.",
+    ],
+  ];
+  const item = courses[index];
+  return (
+    <section id="pairings" className="flight">
+      <div className="micro">
+        {tr ? "Tadım menüsü" : "Tasting menu"} &nbsp; / &nbsp;{" "}
+        {tr ? "Bir tabak seç" : "Choose a dish"}
+      </div>
+      <div className="pairgrid">
+        <div>
+          {courses.map((c, i) => (
+            <button
+              key={i}
+              aria-pressed={i === index}
+              onClick={() => choose(i)}
+            >
+              <small className="micro">0{i + 1}</small>
+              {c[tr ? 0 : 1]}
+              <ArrowUpRight size={20} />
+            </button>
+          ))}
+        </div>
+        <div className="disc" aria-hidden="true">
+          <svg viewBox="0 0 300 300" fill="none">
+            <defs>
+              <radialGradient id="glass">
+                <stop stopColor="#100403" stopOpacity=".75" />
+                <stop offset=".74" stopColor="#100403" stopOpacity=".5" />
+                <stop offset=".98" stopColor="#fff6e5" stopOpacity=".18" />
+                <stop offset="1" stopColor="#fff6e5" stopOpacity=".5" />
+              </radialGradient>
+            </defs>
+            {Array.from({ length: 120 }, (_, i) => (
+              <path
+                key={i}
+                d={i % 5 ? "M150 7v4" : "M150 4v10"}
+                transform={"rotate(" + 3 * i + " 150 150)"}
+                stroke="#d1ae77"
+                opacity={i % 5 ? 0.38 : 0.85}
+              />
+            ))}
+            <circle cx="150" cy="150" r="124" stroke="#e7bc8080" />
+            <circle
+              cx="150"
+              cy="150"
+              r="112"
+              fill={item[4]}
+              style={{ transition: "fill .8s" }}
+            />
+            <circle cx="150" cy="150" r="112" fill="url(#glass)" />
+            <g
+              style={{
+                transformOrigin: "150px 150px",
+                transform: "rotate(" + index * 72 + "deg)",
+                transition: "transform .85s cubic-bezier(.2,.7,.2,1)",
+              }}
+            >
+              <path d="M150 9l-6 11 6 11 6-11Z" fill="#eacf9d" />
+              <circle
+                cx="150"
+                cy="150"
+                r="103"
+                stroke="#fff9"
+                strokeWidth="2"
+                strokeDasharray="55 15 6 201 99 300"
+              />
+            </g>
+          </svg>
+          <em>0{index + 1}</em>
+        </div>
+        <article aria-live="polite">
+          <div key={index}>
+            <small className="micro">{item[3]}</small>
+            <h2>{item[2]}</h2>
+            <p>{item[tr ? 5 : 6]}</p>
+          </div>
+        </article>
       </div>
     </section>
   );
@@ -666,6 +951,7 @@ export default function App() {
         ) : (
           <>
             <Hero tr={tr} />
+            <Pairings tr={tr} />
             <Story tr={tr} />
             <WineAtlas language={lang} />
           </>

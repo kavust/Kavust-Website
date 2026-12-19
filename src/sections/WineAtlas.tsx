@@ -23,7 +23,7 @@ const atlasMarkup = `
   <footer class="notes"><p id="coverage">Tüm dünya · Seçilmiş şarap profilleri</p><details><summary>Harita ve içerik hakkında</summary><p>Ülke ve bölge sınırları: <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noreferrer">Natural Earth</a>. Bağımlı bölgeler de gösterilir; sınırlar hukuki bir görüş belirtmez. Küçük ülkeleri arama alanından seçebilirsiniz.</p><p>Şaraplar, üzüm çeşitleri ve bölgeler temsili bir seçkidir; tüm üreticilerin veya şarapların kataloğu değildir. Her profilin altında bilgi kaynağı bulunur. Profil bulunmaması, o ülkede şarap üretilmediği anlamına gelmez.</p><p>Harita: kamu malı. D3: ISC lisansı. Metinler bu atlas için özetlenmiştir.</p></details></footer>
 </main>`;
 
-function loadD3() {
+export function loadD3() {
   if (window.d3) return Promise.resolve();
   return new Promise<void>((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(
