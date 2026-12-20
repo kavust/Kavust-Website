@@ -1,7 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Wine } from 'lucide-react';
 
+import './Hero.css';
+
 export default function Hero() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [revealed, reveal] = useState(false);
+
+  useEffect(() => {
+    const el = video.current!;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) el.pause();
+      else void el.play().catch(() => reveal(true));
+    });
+    observer.observe(el);
+    const timer = window.setTimeout(() => reveal(true), 3500);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, []);
+
   const heroRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLDivElement>(null);
 
@@ -21,37 +37,20 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative min-h-screen w-full flex items-center overflow-hidden bg-black-deep"
+      className="film-hero relative w-full overflow-hidden bg-black-deep"
       ref={heroRef}
     >
-      {/* Background image - more visible */}
-      <div 
-        ref={imageRef}
-        className="absolute right-0 top-0 w-full lg:w-2/3 h-full"
-      >
-        {/* Gradient overlays for better text readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black-deep via-black-deep/60 to-transparent z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black-deep/40 via-transparent to-black-deep/20 z-10" />
-        <img
-          src={`${import.meta.env.BASE_URL}images/ibrahim-kavust.jpg`}
-          alt="İbrahim Kavüşt"
-          className="w-full h-full object-cover object-top"
-          style={{ filter: 'brightness(1.15)' }}
+      <div className="film-frame" ref={imageRef}>
+        <video ref={video} src="/video/kavust.mp4" poster="/video/poster.jpg"
+          aria-hidden="true" autoPlay playsInline muted loop controls={false}
+          disablePictureInPicture disableRemotePlayback preload="auto"
+          onError={() => reveal(true)}
+          onTimeUpdate={e => { if (!revealed && e.currentTarget.currentTime >= 1.6) reveal(true); }}
         />
       </div>
-
-      {/* Content */}
-      <div className="relative z-20 w-full max-w-7xl mx-auto px-8 lg:px-16 py-32">
-        <div className="max-w-2xl">
-          {/* Logo - bigger */}
-          <div className="mb-12 animate-fade-in">
-            <img 
-              src={`${import.meta.env.BASE_URL}images/kavust-logo-v2.png`}
-              alt="Logo" 
-              className="h-20 w-auto opacity-90"
-            />
-          </div>
-
+      <div className="film-content relative w-full max-w-7xl mx-auto px-8 lg:px-16">
+        <div className="film-copy">
+          <div className={'film-name text-gold-light font-serif ' + (revealed ? 'shown' : '')}>İbrahim Kavüşt</div>
           {/* Subtitle with line */}
           <div className="flex items-center gap-6 mb-8 animate-fade-in">
             <div className="w-16 h-px bg-gold" />
@@ -103,7 +102,7 @@ export default function Hero() {
       {/* Scroll indicator */}
       <button
         onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}
-        className="absolute bottom-12 left-8 z-20 flex items-center gap-4 text-gray-500 hover:text-gold transition-colors cursor-pointer group"
+        className="hidden xl:flex absolute bottom-12 left-8 z-20 items-center gap-4 text-gray-500 hover:text-gold transition-colors cursor-pointer group"
       >
         <span className="text-xs tracking-[0.2em] uppercase" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
           Keşfet

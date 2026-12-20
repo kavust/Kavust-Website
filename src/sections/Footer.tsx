@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { ArrowUp } from 'lucide-react';
 
 const navLinks = [
@@ -10,6 +11,13 @@ const navLinks = [
 ];
 
 export default function Footer() {
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const update = () => setShowTop(window.scrollY > window.innerHeight);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -71,6 +79,7 @@ export default function Footer() {
 
         {/* Back to top button */}
         <button
+          hidden={!showTop}
           onClick={scrollToTop}
           className="fixed bottom-8 right-8 p-4 border border-gold/50 text-gold hover:bg-gold hover:text-black-deep transition-all duration-300 z-50"
           aria-label="Yukarı çık"
