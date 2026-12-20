@@ -20,3 +20,11 @@
 .film-copy>p {font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.film-name {opacity:1;transform:none;transition:none}}
+
+.film-frame video.film-ended {
+  filter: blur(9px);
+  transition: filter 1.8s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-frame video.film-ended { transition: none; }
+}

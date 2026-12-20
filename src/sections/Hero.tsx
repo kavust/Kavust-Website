@@ -7,31 +7,46 @@ export default function Hero() {
   const video = useRef<HTMLVideoElement>(null);
   const [revealed, reveal] = useState(false);
 
+  const [finished, setFinished] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+
   useEffect(() => {
     const el = video.current!;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) el.pause();
-      else void el.play().catch(() => reveal(true));
-    });
-    observer.observe(el);
-    const timer = window.setTimeout(() => reveal(true), 3500);
-    return () => { observer.disconnect(); window.clearTimeout(timer); };
-  }, []);
+    const hero = heroRef.current!;
+    let armed = true;
+    let timer: number | undefined;
+    let disposed = false;
 
-  const heroRef = useRef<HTMLDivElement>(null);
-  const imageRef = useRef<HTMLDivElement>(null);
+    const update = () => {
+      const top = hero.getBoundingClientRect().top;
+      const outside = el.getBoundingClientRect().bottom <= 0;
+      hero.style.opacity = String(Math.max(0, Math.min(1, 1 + top / 600)));
 
-  useEffect(() => {
-    const handleScroll = () => {
-      if (heroRef.current && imageRef.current) {
-        const scrollY = window.scrollY;
-        const opacity = Math.max(0, 1 - scrollY / 600);
-        heroRef.current.style.opacity = String(opacity);
+      // Only a complete exit arms a new playback. Wait for the return to the top.
+      if (outside && !armed) {
+        armed = true;
+        window.clearTimeout(timer);
+        el.pause();
+        el.currentTime = 0;
+        setFinished(false);
+        reveal(false);
+      } else if (armed && top >= -120 && top < window.innerHeight) {
+        armed = false;
+        timer = window.setTimeout(() => reveal(true), 3500);
+        void el.play().catch(() => {
+          if (!disposed && !armed && el.paused) reveal(true);
+        });
       }
     };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   return (
@@ -40,10 +55,12 @@ export default function Hero() {
       className="film-hero relative w-full overflow-hidden bg-black-deep"
       ref={heroRef}
     >
-      <div className="film-frame" ref={imageRef}>
+      <div className="film-frame">
         <video ref={video} src="/video/kavust.mp4" poster="/video/poster.jpg"
-          aria-hidden="true" autoPlay playsInline muted loop controls={false}
+          aria-hidden="true" playsInline muted controls={false}
           disablePictureInPicture disableRemotePlayback preload="auto"
+          className={finished ? 'film-ended' : undefined}
+          onEnded={e => { if (e.currentTarget.ended) setFinished(true); }}
           onError={() => reveal(true)}
           onTimeUpdate={e => { if (!revealed && e.currentTarget.currentTime >= 1.6) reveal(true); }}
         />
