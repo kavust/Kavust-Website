@@ -7,7 +7,6 @@ export default function Hero() {
   const video = useRef<HTMLVideoElement>(null);
   const [revealed, reveal] = useState(false);
 
-  const [finished, setFinished] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -16,6 +15,23 @@ export default function Hero() {
     let armed = true;
     let timer: number | undefined;
     let disposed = false;
+
+    // Follow media time so buffering can't finish the blur before the footage.
+    let frame = 0;
+    const syncBlur = () => {
+      cancelAnimationFrame(frame);
+      const remaining = el.duration - el.currentTime;
+      const progress = el.ended ? 1 : Math.max(0, Math.min(1, 1 - remaining));
+      if (progress > 0) {
+        const eased = progress * progress * (3 - 2 * progress);
+        el.style.filter = 'blur(' + (9 * eased) + 'px)';
+      } else {
+        el.style.removeProperty('filter');
+      }
+      if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
+    };
+    el.addEventListener('playing', syncBlur);
+    el.addEventListener('ended', syncBlur);
 
     const update = () => {
       const top = hero.getBoundingClientRect().top;
@@ -28,7 +44,8 @@ export default function Hero() {
         window.clearTimeout(timer);
         el.pause();
         el.currentTime = 0;
-        setFinished(false);
+        cancelAnimationFrame(frame);
+        el.style.removeProperty('filter');
         reveal(false);
       } else if (armed && top >= -120 && top < window.innerHeight) {
         armed = false;
@@ -43,6 +60,9 @@ export default function Hero() {
     window.addEventListener('resize', update);
     return () => {
       disposed = true;
+      cancelAnimationFrame(frame);
+      el.removeEventListener('playing', syncBlur);
+      el.removeEventListener('ended', syncBlur);
       window.clearTimeout(timer);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
@@ -59,8 +79,6 @@ export default function Hero() {
         <video ref={video} src="/video/kavust.mp4" poster="/video/poster.jpg"
           aria-hidden="true" playsInline muted controls={false}
           disablePictureInPicture disableRemotePlayback preload="auto"
-          className={finished ? 'film-ended' : undefined}
-          onEnded={e => { if (e.currentTarget.ended) setFinished(true); }}
           onError={() => reveal(true)}
           onTimeUpdate={e => { if (!revealed && e.currentTarget.currentTime >= 1.6) reveal(true); }}
         />
