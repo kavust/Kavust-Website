@@ -15,6 +15,57 @@ export default function Hero() {
     let armed = true;
     let timer: number | undefined;
     let disposed = false;
+    let retry: number | undefined;
+    let attempts = 0;
+    let reloads = 0;
+    let cycle = 0;
+
+    el.defaultMuted = true;
+    el.muted = true;
+    el.playsInline = true;
+
+    const active = () => !disposed && !armed && !document.hidden && !el.ended;
+
+    // Limit automatic retries. A real tap can still start restricted media
+    // synchronously, even after the automatic attempts have run out.
+    const schedule = () => {
+      if (!active() || retry !== undefined || attempts >= 3) return;
+      retry = window.setTimeout(() => {
+        retry = undefined;
+        attempts++;
+        resume();
+      }, [300, 900, 1800][attempts]);
+    };
+
+    function resume() {
+      if (!active()) return;
+      if (el.error) {
+        if (reloads >= 2) return;
+        reloads++;
+        el.load();
+      }
+      if (!el.paused) return;
+      const current = cycle;
+      void el.play().catch(() => {
+        if (current === cycle && active() && el.paused) schedule();
+      });
+    }
+
+    const restore = () => {
+      if (document.hidden) return;
+      update();
+      if (el.error) reloads = 0;
+      resume();
+    };
+    const onInteraction = () => {
+      if (el.error) reloads = 0;
+      resume();
+    };
+    const onPlaying = () => {
+      window.clearTimeout(retry);
+      retry = undefined;
+      syncBlur();
+    };
 
     // Follow media time so buffering can't finish the blur before the footage.
     let frame = 0;
@@ -30,7 +81,16 @@ export default function Hero() {
       }
       if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
     };
-    el.addEventListener('playing', syncBlur);
+    el.addEventListener('playing', onPlaying);
+    el.addEventListener('canplay', resume);
+    el.addEventListener('pause', schedule);
+    el.addEventListener('error', schedule);
+    document.addEventListener('visibilitychange', restore);
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('online', restore);
+    window.addEventListener('touchend', onInteraction, { passive: true });
+    window.addEventListener('click', onInteraction);
+    window.addEventListener('keydown', onInteraction);
     el.addEventListener('ended', syncBlur);
 
     const update = () => {
@@ -41,6 +101,11 @@ export default function Hero() {
       // Only a complete exit arms a new playback. Wait for the return to the top.
       if (outside && !armed) {
         armed = true;
+        cycle++;
+        window.clearTimeout(retry);
+        retry = undefined;
+        attempts = 0;
+        reloads = 0;
         window.clearTimeout(timer);
         el.pause();
         el.currentTime = 0;
@@ -50,9 +115,7 @@ export default function Hero() {
       } else if (armed && top >= -120 && top < window.innerHeight) {
         armed = false;
         timer = window.setTimeout(() => reveal(true), 3500);
-        void el.play().catch(() => {
-          if (!disposed && !armed && el.paused) reveal(true);
-        });
+        resume();
       }
     };
     update();
@@ -61,7 +124,17 @@ export default function Hero() {
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
-      el.removeEventListener('playing', syncBlur);
+      window.clearTimeout(retry);
+      el.removeEventListener('playing', onPlaying);
+      el.removeEventListener('canplay', resume);
+      el.removeEventListener('pause', schedule);
+      el.removeEventListener('error', schedule);
+      document.removeEventListener('visibilitychange', restore);
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('online', restore);
+      window.removeEventListener('touchend', onInteraction);
+      window.removeEventListener('click', onInteraction);
+      window.removeEventListener('keydown', onInteraction);
       el.removeEventListener('ended', syncBlur);
       window.clearTimeout(timer);
       window.removeEventListener('scroll', update);
