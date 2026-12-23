@@ -6,6 +6,7 @@ import './Hero.css';
 
 export default function Hero() {
   const video = useRef<HTMLVideoElement>(null);
+  const continuation = useRef<HTMLVideoElement>(null);
   const signatureRef = useRef<SVGSVGElement>(null);
   const [revealed, reveal] = useState(false);
 
@@ -13,6 +14,7 @@ export default function Hero() {
 
   useEffect(() => {
     const el = video.current!;
+    const next = continuation.current!;
     const signature = signatureRef.current!;
     const hero = heroRef.current!;
     let armed = true;
@@ -23,11 +25,14 @@ export default function Hero() {
     let reloads = 0;
     let cycle = 0;
 
-    el.defaultMuted = true;
-    el.muted = true;
-    el.playsInline = true;
-
-    const active = () => !disposed && !armed && !document.hidden && !el.ended;
+    const clips = [el, next];
+    for (const clip of clips) {
+      clip.defaultMuted = true;
+      clip.muted = true;
+      clip.playsInline = true;
+    }
+    const currentClip = () => el.ended ? next : el;
+    const active = () => !disposed && !armed && !document.hidden && !currentClip().ended;
 
     // Limit automatic retries. A real tap can still start restricted media
     // synchronously, even after the automatic attempts have run out.
@@ -42,29 +47,32 @@ export default function Hero() {
 
     function resume() {
       if (!active()) return;
-      if (el.error) {
+      const clip = currentClip();
+      if (clip.error) {
         if (reloads >= 2) return;
         reloads++;
-        el.load();
+        clip.load();
       }
-      if (!el.paused) return;
+      if (!clip.paused) return;
       const current = cycle;
-      void el.play().catch(() => {
-        if (current === cycle && active() && el.paused) schedule();
+      void clip.play().catch(() => {
+        if (current === cycle && active() && clip === currentClip() && clip.paused) schedule();
       });
     }
 
     const restore = () => {
       if (document.hidden) return;
       update();
-      if (el.error) reloads = 0;
+      if (currentClip().error) reloads = 0;
       resume();
     };
     const onInteraction = () => {
-      if (el.error) reloads = 0;
+      if (currentClip().error) reloads = 0;
       resume();
     };
-    const onPlaying = () => {
+    const onPlaying = (event: Event) => {
+      if (armed || event.target !== currentClip()) return;
+      if (event.target === next) el.parentElement!.classList.add('show-continuation');
       window.clearTimeout(retry);
       retry = undefined;
       syncBlur();
@@ -86,17 +94,27 @@ export default function Hero() {
       }
       if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
     };
-    el.addEventListener('playing', onPlaying);
-    el.addEventListener('canplay', resume);
-    el.addEventListener('pause', schedule);
-    el.addEventListener('error', schedule);
+    const continueFilm = () => {
+      if (armed || !el.ended) return;
+      syncBlur();
+      window.clearTimeout(retry);
+      retry = undefined;
+      attempts = reloads = 0;
+      resume();
+    };
+    for (const clip of clips) {
+      clip.addEventListener('playing', onPlaying);
+      clip.addEventListener('canplay', resume);
+      clip.addEventListener('pause', schedule);
+      clip.addEventListener('error', schedule);
+    }
     document.addEventListener('visibilitychange', restore);
     window.addEventListener('pageshow', restore);
     window.addEventListener('online', restore);
     window.addEventListener('touchend', onInteraction, { passive: true });
     window.addEventListener('click', onInteraction);
     window.addEventListener('keydown', onInteraction);
-    el.addEventListener('ended', syncBlur);
+    el.addEventListener('ended', continueFilm);
 
     const update = () => {
       const top = hero.getBoundingClientRect().top;
@@ -112,8 +130,11 @@ export default function Hero() {
         attempts = 0;
         reloads = 0;
         window.clearTimeout(timer);
-        el.pause();
-        el.currentTime = 0;
+        el.parentElement!.classList.remove('show-continuation');
+        for (const clip of clips) {
+          clip.pause();
+          if (clip.currentTime) clip.currentTime = 0;
+        }
         cancelAnimationFrame(frame);
         el.style.removeProperty('filter');
         signature.classList.remove("signing");
@@ -131,17 +152,19 @@ export default function Hero() {
       disposed = true;
       cancelAnimationFrame(frame);
       window.clearTimeout(retry);
-      el.removeEventListener('playing', onPlaying);
-      el.removeEventListener('canplay', resume);
-      el.removeEventListener('pause', schedule);
-      el.removeEventListener('error', schedule);
+      for (const clip of clips) {
+        clip.removeEventListener('playing', onPlaying);
+        clip.removeEventListener('canplay', resume);
+        clip.removeEventListener('pause', schedule);
+        clip.removeEventListener('error', schedule);
+      }
       document.removeEventListener('visibilitychange', restore);
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('online', restore);
       window.removeEventListener('touchend', onInteraction);
       window.removeEventListener('click', onInteraction);
       window.removeEventListener('keydown', onInteraction);
-      el.removeEventListener('ended', syncBlur);
+      el.removeEventListener('ended', continueFilm);
       window.clearTimeout(timer);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
@@ -161,6 +184,9 @@ export default function Hero() {
           onError={() => reveal(true)}
           onTimeUpdate={e => { if (!revealed && e.currentTarget.currentTime >= 1.6) reveal(true); }}
         />
+        <video ref={continuation} className="film-continuation" src="/video/continuation.mp4"
+          aria-hidden="true" playsInline muted controls={false}
+          disablePictureInPicture disableRemotePlayback preload="auto" />
         <Signature signatureRef={signatureRef} />
       </div>
       <div className="film-content relative w-full max-w-7xl mx-auto px-8 lg:px-16">
