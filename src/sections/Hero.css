@@ -50,20 +50,3 @@
 @media (prefers-reduced-motion: reduce) {
   .film-signature.signing path { animation: none; opacity: 1; stroke-dashoffset: 0; }
 }
-
-/* Keep the first frame layer in place until the continuation is playing. */
-.film-frame video.film-continuation {
-  width: 100%;
-  object-fit: cover;
-  object-position: 56% center;
-  filter: blur(9px);
-  opacity: 0;
-}
-.film-frame.show-continuation video.film-continuation {
-  opacity: 1;
-  transition: opacity .18s ease;
-}
-.film-frame.show-continuation video:first-child {
-  opacity: 0;
-  transition: opacity .18s ease;
-}

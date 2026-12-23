@@ -6,7 +6,6 @@ import './Hero.css';
 
 export default function Hero() {
   const video = useRef<HTMLVideoElement>(null);
-  const continuation = useRef<HTMLVideoElement>(null);
   const signatureRef = useRef<SVGSVGElement>(null);
   const [revealed, reveal] = useState(false);
 
@@ -14,7 +13,6 @@ export default function Hero() {
 
   useEffect(() => {
     const el = video.current!;
-    const next = continuation.current!;
     const signature = signatureRef.current!;
     const hero = heroRef.current!;
     let armed = true;
@@ -25,14 +23,11 @@ export default function Hero() {
     let reloads = 0;
     let cycle = 0;
 
-    const clips = [el, next];
-    for (const clip of clips) {
-      clip.defaultMuted = true;
-      clip.muted = true;
-      clip.playsInline = true;
-    }
-    const currentClip = () => el.ended ? next : el;
-    const active = () => !disposed && !armed && !document.hidden && !currentClip().ended;
+    el.defaultMuted = true;
+    el.muted = true;
+    el.playsInline = true;
+
+    const active = () => !disposed && !armed && !document.hidden && !el.ended;
 
     // Limit automatic retries. A real tap can still start restricted media
     // synchronously, even after the automatic attempts have run out.
@@ -47,32 +42,29 @@ export default function Hero() {
 
     function resume() {
       if (!active()) return;
-      const clip = currentClip();
-      if (clip.error) {
+      if (el.error) {
         if (reloads >= 2) return;
         reloads++;
-        clip.load();
+        el.load();
       }
-      if (!clip.paused) return;
+      if (!el.paused) return;
       const current = cycle;
-      void clip.play().catch(() => {
-        if (current === cycle && active() && clip === currentClip() && clip.paused) schedule();
+      void el.play().catch(() => {
+        if (current === cycle && active() && el.paused) schedule();
       });
     }
 
     const restore = () => {
       if (document.hidden) return;
       update();
-      if (currentClip().error) reloads = 0;
+      if (el.error) reloads = 0;
       resume();
     };
     const onInteraction = () => {
-      if (currentClip().error) reloads = 0;
+      if (el.error) reloads = 0;
       resume();
     };
-    const onPlaying = (event: Event) => {
-      if (armed || event.target !== currentClip()) return;
-      if (event.target === next) el.parentElement!.classList.add('show-continuation');
+    const onPlaying = () => {
       window.clearTimeout(retry);
       retry = undefined;
       syncBlur();
@@ -82,7 +74,8 @@ export default function Hero() {
     let frame = 0;
     const syncBlur = () => {
       cancelAnimationFrame(frame);
-      const remaining = el.duration - el.currentTime;
+      // The opening shot ends at frame 151 (30 fps), even in the combined film.
+      const remaining = 151 / 30 - el.currentTime;
       const progress = el.ended ? 1 : Math.max(0, Math.min(1, 1 - remaining));
       if (progress > 0) {
         if (!signature.classList.contains("signing")) signature.classList.add("signing");
@@ -92,29 +85,19 @@ export default function Hero() {
         el.style.removeProperty('filter');
         signature.classList.remove("signing");
       }
-      if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
+      if (!el.paused && progress < 1) frame = requestAnimationFrame(syncBlur);
     };
-    const continueFilm = () => {
-      if (armed || !el.ended) return;
-      syncBlur();
-      window.clearTimeout(retry);
-      retry = undefined;
-      attempts = reloads = 0;
-      resume();
-    };
-    for (const clip of clips) {
-      clip.addEventListener('playing', onPlaying);
-      clip.addEventListener('canplay', resume);
-      clip.addEventListener('pause', schedule);
-      clip.addEventListener('error', schedule);
-    }
+    el.addEventListener('playing', onPlaying);
+    el.addEventListener('canplay', resume);
+    el.addEventListener('pause', schedule);
+    el.addEventListener('error', schedule);
     document.addEventListener('visibilitychange', restore);
     window.addEventListener('pageshow', restore);
     window.addEventListener('online', restore);
     window.addEventListener('touchend', onInteraction, { passive: true });
     window.addEventListener('click', onInteraction);
     window.addEventListener('keydown', onInteraction);
-    el.addEventListener('ended', continueFilm);
+    el.addEventListener('ended', syncBlur);
 
     const update = () => {
       const top = hero.getBoundingClientRect().top;
@@ -130,11 +113,8 @@ export default function Hero() {
         attempts = 0;
         reloads = 0;
         window.clearTimeout(timer);
-        el.parentElement!.classList.remove('show-continuation');
-        for (const clip of clips) {
-          clip.pause();
-          if (clip.currentTime) clip.currentTime = 0;
-        }
+        el.pause();
+        el.currentTime = 0;
         cancelAnimationFrame(frame);
         el.style.removeProperty('filter');
         signature.classList.remove("signing");
@@ -152,19 +132,17 @@ export default function Hero() {
       disposed = true;
       cancelAnimationFrame(frame);
       window.clearTimeout(retry);
-      for (const clip of clips) {
-        clip.removeEventListener('playing', onPlaying);
-        clip.removeEventListener('canplay', resume);
-        clip.removeEventListener('pause', schedule);
-        clip.removeEventListener('error', schedule);
-      }
+      el.removeEventListener('playing', onPlaying);
+      el.removeEventListener('canplay', resume);
+      el.removeEventListener('pause', schedule);
+      el.removeEventListener('error', schedule);
       document.removeEventListener('visibilitychange', restore);
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('online', restore);
       window.removeEventListener('touchend', onInteraction);
       window.removeEventListener('click', onInteraction);
       window.removeEventListener('keydown', onInteraction);
-      el.removeEventListener('ended', continueFilm);
+      el.removeEventListener('ended', syncBlur);
       window.clearTimeout(timer);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
@@ -178,15 +156,12 @@ export default function Hero() {
       ref={heroRef}
     >
       <div className="film-frame">
-        <video ref={video} src="/video/kavust.mp4" poster="/video/poster.jpg"
+        <video ref={video} src="/video/film.mp4" poster="/video/poster.jpg"
           aria-hidden="true" playsInline muted controls={false}
           disablePictureInPicture disableRemotePlayback preload="auto"
           onError={() => reveal(true)}
           onTimeUpdate={e => { if (!revealed && e.currentTarget.currentTime >= 1.6) reveal(true); }}
         />
-        <video ref={continuation} className="film-continuation" src="/video/continuation.mp4"
-          aria-hidden="true" playsInline muted controls={false}
-          disablePictureInPicture disableRemotePlayback preload="auto" />
         <Signature signatureRef={signatureRef} />
       </div>
       <div className="film-content relative w-full max-w-7xl mx-auto px-8 lg:px-16">
