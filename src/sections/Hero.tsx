@@ -74,8 +74,7 @@ export default function Hero() {
     let frame = 0;
     const syncBlur = () => {
       cancelAnimationFrame(frame);
-      // The opening shot ends at frame 151 (30 fps), even in the combined film.
-      const remaining = 151 / 30 - el.currentTime;
+      const remaining = el.duration - el.currentTime;
       const progress = el.ended ? 1 : Math.max(0, Math.min(1, 1 - remaining));
       if (progress > 0) {
         if (!signature.classList.contains("signing")) signature.classList.add("signing");
@@ -85,7 +84,7 @@ export default function Hero() {
         el.style.removeProperty('filter');
         signature.classList.remove("signing");
       }
-      if (!el.paused && progress < 1) frame = requestAnimationFrame(syncBlur);
+      if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
     };
     el.addEventListener('playing', onPlaying);
     el.addEventListener('canplay', resume);
@@ -156,7 +155,7 @@ export default function Hero() {
       ref={heroRef}
     >
       <div className="film-frame">
-        <video ref={video} src="/video/film.mp4" poster="/video/poster.jpg"
+        <video ref={video} src="/video/kavust.mp4" poster="/video/poster.jpg"
           aria-hidden="true" playsInline muted controls={false}
           disablePictureInPicture disableRemotePlayback preload="auto"
           onError={() => reveal(true)}
