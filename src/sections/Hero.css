@@ -20,3 +20,33 @@
 .film-copy>p {font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.film-name {opacity:1;transform:none;transition:none}}
+
+.film-signature {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(72%, 440px);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 5px #000a);
+}
+.film-signature path {
+  opacity: 0;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+.film-signature.signing path {
+  animation-name: write-signature;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes write-signature {
+  from { opacity: 1; stroke-dashoffset: 1; }
+  to { opacity: 1; stroke-dashoffset: 0; }
+}
+@media (max-width: 767px) {
+  .film-signature { top: 36%; width: min(77%, 48svh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-signature.signing path { animation: none; opacity: 1; stroke-dashoffset: 0; }
+}

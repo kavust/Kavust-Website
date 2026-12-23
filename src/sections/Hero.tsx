@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Wine } from 'lucide-react';
 
+import Signature from './Signature';
 import './Hero.css';
 
 export default function Hero() {
   const video = useRef<HTMLVideoElement>(null);
+  const signatureRef = useRef<SVGSVGElement>(null);
   const [revealed, reveal] = useState(false);
 
   const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = video.current!;
+    const signature = signatureRef.current!;
     const hero = heroRef.current!;
     let armed = true;
     let timer: number | undefined;
@@ -74,10 +77,12 @@ export default function Hero() {
       const remaining = el.duration - el.currentTime;
       const progress = el.ended ? 1 : Math.max(0, Math.min(1, 1 - remaining));
       if (progress > 0) {
+        if (!signature.classList.contains("signing")) signature.classList.add("signing");
         const eased = progress * progress * (3 - 2 * progress);
         el.style.filter = 'blur(' + (9 * eased) + 'px)';
       } else {
         el.style.removeProperty('filter');
+        signature.classList.remove("signing");
       }
       if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
     };
@@ -111,6 +116,7 @@ export default function Hero() {
         el.currentTime = 0;
         cancelAnimationFrame(frame);
         el.style.removeProperty('filter');
+        signature.classList.remove("signing");
         reveal(false);
       } else if (armed && top >= -120 && top < window.innerHeight) {
         armed = false;
@@ -155,6 +161,7 @@ export default function Hero() {
           onError={() => reveal(true)}
           onTimeUpdate={e => { if (!revealed && e.currentTarget.currentTime >= 1.6) reveal(true); }}
         />
+        <Signature signatureRef={signatureRef} />
       </div>
       <div className="film-content relative w-full max-w-7xl mx-auto px-8 lg:px-16">
         <div className="film-copy">
