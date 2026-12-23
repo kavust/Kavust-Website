@@ -64,26 +64,22 @@ export default function Hero() {
     const onPlaying = () => {
       window.clearTimeout(retry);
       retry = undefined;
-      syncPortrait();
+      syncBlur();
     };
 
-    // The footage already darkens. Fade slightly, then keep the last frame moving.
-    const stage = el.parentElement!;
-    const resetPortrait = () => {
-      stage.classList.remove('portrait-hold');
-      stage.style.removeProperty('--portrait-fade');
-    };
+    // Follow media time so buffering can't finish the blur before the footage.
     let frame = 0;
-    const syncPortrait = () => {
+    const syncBlur = () => {
       cancelAnimationFrame(frame);
       const remaining = el.duration - el.currentTime;
       const progress = el.ended ? 1 : Math.max(0, Math.min(1, 1 - remaining));
       if (progress > 0) {
         const eased = progress * progress * (3 - 2 * progress);
-        stage.style.setProperty('--portrait-fade', String(eased));
-        if (remaining <= 0.6 || el.ended) stage.classList.add('portrait-hold');
+        el.style.filter = 'blur(' + (9 * eased) + 'px)';
+      } else {
+        el.style.removeProperty('filter');
       }
-      if (!el.paused && !el.ended) frame = requestAnimationFrame(syncPortrait);
+      if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
     };
     el.addEventListener('playing', onPlaying);
     el.addEventListener('canplay', resume);
@@ -95,11 +91,11 @@ export default function Hero() {
     window.addEventListener('touchend', onInteraction, { passive: true });
     window.addEventListener('click', onInteraction);
     window.addEventListener('keydown', onInteraction);
-    el.addEventListener('ended', syncPortrait);
+    el.addEventListener('ended', syncBlur);
 
     const update = () => {
       const top = hero.getBoundingClientRect().top;
-      const outside = stage.getBoundingClientRect().bottom <= 0;
+      const outside = el.getBoundingClientRect().bottom <= 0;
       hero.style.opacity = String(Math.max(0, Math.min(1, 1 + top / 600)));
 
       // Only a complete exit arms a new playback. Wait for the return to the top.
@@ -114,7 +110,7 @@ export default function Hero() {
         el.pause();
         el.currentTime = 0;
         cancelAnimationFrame(frame);
-        resetPortrait();
+        el.style.removeProperty('filter');
         reveal(false);
       } else if (armed && top >= -120 && top < window.innerHeight) {
         armed = false;
@@ -127,7 +123,6 @@ export default function Hero() {
     window.addEventListener('resize', update);
     return () => {
       disposed = true;
-      resetPortrait();
       cancelAnimationFrame(frame);
       window.clearTimeout(retry);
       el.removeEventListener('playing', onPlaying);
@@ -140,7 +135,7 @@ export default function Hero() {
       window.removeEventListener('touchend', onInteraction);
       window.removeEventListener('click', onInteraction);
       window.removeEventListener('keydown', onInteraction);
-      el.removeEventListener('ended', syncPortrait);
+      el.removeEventListener('ended', syncBlur);
       window.clearTimeout(timer);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);

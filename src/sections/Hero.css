@@ -20,35 +20,3 @@
 .film-copy>p {font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.film-name {opacity:1;transform:none;transition:none}}
-
-.film-frame {
-  --portrait-fade: 0;
-  pointer-events: none;
-}
-.film-frame video {
-  opacity: calc(1 - var(--portrait-fade) * .09);
-  transform-origin: 50% 31%;
-}
-.film-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: var(--portrait-fade);
-  background: radial-gradient(ellipse 36% 42% at 32% 36%, rgba(225,174,101,.065), transparent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .film-frame.portrait-hold video {
-    animation: portrait-breathe 14s ease-in-out infinite alternate;
-  }
-  .film-frame.portrait-hold::after {
-    animation: portrait-light 11s ease-in-out infinite alternate;
-  }
-}
-@keyframes portrait-breathe {
-  from { transform: scale(1); }
-  to { transform: scale(1.06); }
-}
-@keyframes portrait-light {
-  from { transform: translateX(-5%); }
-  to { transform: translateX(27%); }
-}
