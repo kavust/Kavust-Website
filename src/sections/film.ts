@@ -1,3 +1,4 @@
+import { framePlayer } from './framePlayer';
 const source = '/video/kavust.mp4';
 
 export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
@@ -9,7 +10,19 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
   let loading = false;
   let armed = true;
   let failed = false;
-  let recoveries = 0;
+  let useFrames = false;
+  const canvas = stage.querySelector('canvas')!;
+  const player = framePlayer(canvas, abort.signal, (time, duration) => {
+    paint(time, duration, canvas);
+    if (!moving) {
+      moving = true;
+      stage.classList.add('use-frames', 'in-motion');
+      ready();
+    }
+  }, () => {
+    showName();
+    ready();
+  });
   const supportsFrames = typeof video.requestVideoFrameCallback === 'function';
   let frame = 0;
   let nameShown = false;
@@ -37,29 +50,28 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
     stage.classList.remove('in-motion');
   }
 
-  function still() {
+  function switchToFrames() {
     if (!active()) return;
     failed = true;
     generation++;
     stopWatching();
     video.pause();
-    cover();
-    showName();
-    signature.classList.add('signing');
-    ready();
+    useFrames = true;
+    moving = false;
+    void player.start(lastTime);
   }
 
-  function paint() {
-    const remaining = video.duration - video.currentTime;
-    const p = video.ended ? 1 : Math.max(0, Math.min(1, 1 - remaining));
+  function paint(time = video.currentTime, duration = video.duration, target: HTMLElement = video) {
+    const remaining = duration - time;
+    const p = Math.max(0, Math.min(1, 1 - remaining));
     if (p > 0) {
       if (!signature.classList.contains('signing')) signature.classList.add('signing');
-      video.style.filter = 'blur(' + (9 * p * p * (3 - 2 * p)) + 'px)';
-    } else if (video.style.filter || signature.classList.contains('signing')) {
-      video.style.removeProperty('filter');
+      target.style.filter = 'blur(' + (9 * p * p * (3 - 2 * p)) + 'px)';
+    } else if (target.style.filter || signature.classList.contains('signing')) {
+      target.style.removeProperty('filter');
       signature.classList.remove('signing');
     }
-    if (video.currentTime >= 1.6) showName();
+    if (time >= 1.6) showName();
   }
 
   // Prefer frames delivered to the compositor over a running media clock.
@@ -86,18 +98,14 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
   function watch() {
     if (!active() || failed || video.ended) return;
     if (performance.now() - lastProgress >= 1800) {
-      if (recoveries++ >= 1) return still();
-      cover();
-      generation++;
-      video.load();
-      play();
+      switchToFrames();
     } else {
       check = window.setTimeout(watch, 300);
     }
   }
 
   function play() {
-    if (!active() || !url || video.ended) return;
+    if (!active() || useFrames || !url || video.ended) return;
     stopWatching();
     failed = false;
     const attempt = ++generation;
@@ -107,7 +115,7 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
     check = window.setTimeout(watch, 300);
     void video.play().catch(error => {
       if (attempt !== generation || !active()) return;
-      if (error.name === 'NotAllowedError' || error.name === 'NotSupportedError') still();
+      if (error.name === 'NotAllowedError' || error.name === 'NotSupportedError') switchToFrames();
       // The watchdog handles interrupted playback without a tight retry loop.
     });
   }
@@ -143,7 +151,7 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
           abort.signal.removeEventListener('abort', cancel);
         }
       }
-      still();
+      switchToFrames();
     } finally {
       loading = false;
     }
@@ -157,7 +165,8 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
       generation++;
       stopWatching();
       video.pause();
-      if (url) video.currentTime = 0;
+      player.pause(true);
+      if (url && !useFrames) video.currentTime = 0;
       cover();
       video.style.removeProperty('filter');
       signature.classList.remove('signing');
@@ -165,9 +174,9 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
       reveal(false);
     } else if (armed && top >= -120 && top < window.innerHeight) {
       armed = false;
-      recoveries = 0;
       failed = false;
-      if (url) play();
+      if (useFrames) void player.start();
+      else if (url) play();
       else void prepare();
     }
   }
@@ -177,24 +186,26 @@ export function mountFilm(video: HTMLVideoElement, signature: SVGSVGElement,
       generation++;
       stopWatching();
       video.pause();
+      player.pause();
       return;
     }
     const wasArmed = armed;
     update();
     if (!wasArmed && active() && !video.ended) {
-      if (!url) void prepare();
+      if (useFrames) void player.start();
+      else if (!url) void prepare();
       else play();
     }
   }
 
   function gesture() {
-    if (!active() || video.ended) return;
+    if (!active() || video.ended || useFrames) return;
     if (!url) void prepare();
     else if (failed || video.paused) play();
   }
 
   video.addEventListener('ended', () => {
-    if (armed || !video.ended) return;
+    if (armed || useFrames || !video.ended) return;
     stopWatching();
     paint();
     ready();

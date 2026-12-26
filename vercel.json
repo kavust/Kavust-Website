@@ -5,6 +5,12 @@
   ],
   "headers": [
     {
+      "source": "/video/frames.bin",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
       "source": "/video/kavust.mp4",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }

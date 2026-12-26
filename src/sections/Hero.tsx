@@ -26,6 +26,7 @@ export default function Hero() {
           aria-hidden="true" playsInline muted controls={false}
           disablePictureInPicture disableRemotePlayback preload="auto"
         />
+        <canvas className="film-frames" width="512" height="910" aria-hidden="true" />
         <Signature signatureRef={signatureRef} />
       </div>
       <div className="film-content relative w-full max-w-7xl mx-auto px-8 lg:px-16">
