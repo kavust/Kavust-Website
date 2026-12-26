@@ -46,14 +46,26 @@ export default function WineAtlas({ language }: { language: Language }) {
     const element = root.current;
     if (!element) return;
     let cancelled = false;
-    loadD3()
+    const start = () => loadD3()
       .then(() => import('../wine-atlas/appInline.js'))
       .then(({ mountWineAtlas }) => { if (!cancelled) mountWineAtlas(element); })
       .catch(() => {
         const loading = element.querySelector('#load-state');
         if (loading) loading.textContent = language === 'en' ? 'The map could not load. Please refresh.' : 'Harita yüklenemedi. Lütfen sayfayı yenileyin.';
       });
-    return () => { cancelled = true; };
+    // Avoid loading and drawing the map during the opening film.
+    if (!('IntersectionObserver' in window)) {
+      void start();
+      return () => { cancelled = true; };
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (!cancelled && entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        void start();
+      }
+    }, { rootMargin: '900px' });
+    observer.observe(element);
+    return () => { cancelled = true; observer.disconnect(); };
   }, [language]);
 
   return <section id="wine-atlas" aria-label={language === 'en' ? 'World Wine Atlas' : 'Dünya Şarap Atlası'} className="relative w-full bg-black-deep scroll-mt-28"><div ref={root} key={language} data-lang={language} className="wine-atlas-inline" dangerouslySetInnerHTML={{ __html: atlasMarkup }} /></section>;

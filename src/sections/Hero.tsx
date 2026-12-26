@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Wine } from 'lucide-react';
 
+import { mountFilm } from './film';
 import Signature from './Signature';
 import './Hero.css';
 
@@ -11,142 +12,7 @@ export default function Hero() {
 
   const heroRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    const el = video.current!;
-    const signature = signatureRef.current!;
-    const hero = heroRef.current!;
-    let armed = true;
-    let timer: number | undefined;
-    let disposed = false;
-    let retry: number | undefined;
-    let attempts = 0;
-    let reloads = 0;
-    let cycle = 0;
-
-    el.defaultMuted = true;
-    el.muted = true;
-    el.playsInline = true;
-
-    const active = () => !disposed && !armed && !document.hidden && !el.ended;
-
-    // Limit automatic retries. A real tap can still start restricted media
-    // synchronously, even after the automatic attempts have run out.
-    const schedule = () => {
-      if (!active() || retry !== undefined || attempts >= 3) return;
-      retry = window.setTimeout(() => {
-        retry = undefined;
-        attempts++;
-        resume();
-      }, [300, 900, 1800][attempts]);
-    };
-
-    function resume() {
-      if (!active()) return;
-      if (el.error) {
-        if (reloads >= 2) return;
-        reloads++;
-        el.load();
-      }
-      if (!el.paused) return;
-      const current = cycle;
-      void el.play().catch(() => {
-        if (current === cycle && active() && el.paused) schedule();
-      });
-    }
-
-    const restore = () => {
-      if (document.hidden) return;
-      update();
-      if (el.error) reloads = 0;
-      resume();
-    };
-    const onInteraction = () => {
-      if (el.error) reloads = 0;
-      resume();
-    };
-    const onPlaying = () => {
-      window.clearTimeout(retry);
-      retry = undefined;
-      syncBlur();
-    };
-
-    // Follow media time so buffering can't finish the blur before the footage.
-    let frame = 0;
-    const syncBlur = () => {
-      cancelAnimationFrame(frame);
-      const remaining = el.duration - el.currentTime;
-      const progress = el.ended ? 1 : Math.max(0, Math.min(1, 1 - remaining));
-      if (progress > 0) {
-        if (!signature.classList.contains("signing")) signature.classList.add("signing");
-        const eased = progress * progress * (3 - 2 * progress);
-        el.style.filter = 'blur(' + (9 * eased) + 'px)';
-      } else {
-        el.style.removeProperty('filter');
-        signature.classList.remove("signing");
-      }
-      if (!el.paused && !el.ended) frame = requestAnimationFrame(syncBlur);
-    };
-    el.addEventListener('playing', onPlaying);
-    el.addEventListener('canplay', resume);
-    el.addEventListener('pause', schedule);
-    el.addEventListener('error', schedule);
-    document.addEventListener('visibilitychange', restore);
-    window.addEventListener('pageshow', restore);
-    window.addEventListener('online', restore);
-    window.addEventListener('touchend', onInteraction, { passive: true });
-    window.addEventListener('click', onInteraction);
-    window.addEventListener('keydown', onInteraction);
-    el.addEventListener('ended', syncBlur);
-
-    const update = () => {
-      const top = hero.getBoundingClientRect().top;
-      const outside = el.getBoundingClientRect().bottom <= 0;
-      hero.style.opacity = String(Math.max(0, Math.min(1, 1 + top / 600)));
-
-      // Only a complete exit arms a new playback. Wait for the return to the top.
-      if (outside && !armed) {
-        armed = true;
-        cycle++;
-        window.clearTimeout(retry);
-        retry = undefined;
-        attempts = 0;
-        reloads = 0;
-        window.clearTimeout(timer);
-        el.pause();
-        el.currentTime = 0;
-        cancelAnimationFrame(frame);
-        el.style.removeProperty('filter');
-        signature.classList.remove("signing");
-        reveal(false);
-      } else if (armed && top >= -120 && top < window.innerHeight) {
-        armed = false;
-        timer = window.setTimeout(() => reveal(true), 3500);
-        resume();
-      }
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      disposed = true;
-      cancelAnimationFrame(frame);
-      window.clearTimeout(retry);
-      el.removeEventListener('playing', onPlaying);
-      el.removeEventListener('canplay', resume);
-      el.removeEventListener('pause', schedule);
-      el.removeEventListener('error', schedule);
-      document.removeEventListener('visibilitychange', restore);
-      window.removeEventListener('pageshow', restore);
-      window.removeEventListener('online', restore);
-      window.removeEventListener('touchend', onInteraction);
-      window.removeEventListener('click', onInteraction);
-      window.removeEventListener('keydown', onInteraction);
-      el.removeEventListener('ended', syncBlur);
-      window.clearTimeout(timer);
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, []);
+  useEffect(() => mountFilm(video.current!, signatureRef.current!, heroRef.current!, reveal), []);
 
   return (
     <section
@@ -155,11 +21,10 @@ export default function Hero() {
       ref={heroRef}
     >
       <div className="film-frame">
-        <video ref={video} src="/video/kavust.mp4" poster="/video/poster.jpg"
+        <img className="film-still" src="/video/poster.jpg" alt="" aria-hidden="true" />
+        <video ref={video}
           aria-hidden="true" playsInline muted controls={false}
           disablePictureInPicture disableRemotePlayback preload="auto"
-          onError={() => reveal(true)}
-          onTimeUpdate={e => { if (!revealed && e.currentTarget.currentTime >= 1.6) reveal(true); }}
         />
         <Signature signatureRef={signatureRef} />
       </div>

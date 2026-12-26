@@ -1,6 +1,6 @@
 .film-hero {min-height:100svh; display:flex; align-items:center}
 .film-frame {position:absolute; inset:0 0 0 auto; width:50%; display:grid; place-items:center}
-.film-frame video {pointer-events:none;display:block; width:auto; max-width:100%; height:100%; position:absolute; object-fit:contain; mask-image:linear-gradient(90deg,transparent,black 18%,black 85%,transparent),linear-gradient(transparent,black 10%,black 84%,transparent); mask-composite:intersect}
+.film-frame video, .film-frame .film-still {pointer-events:none;display:block; width:auto; max-width:100%; height:100%; position:absolute; object-fit:contain; mask-image:linear-gradient(90deg,transparent,black 18%,black 85%,transparent),linear-gradient(transparent,black 10%,black 84%,transparent); mask-composite:intersect}
 .film-content {pointer-events:none; padding-block:clamp(110px,14vh,160px) 85px}
 .film-copy {width:50%; pointer-events:auto}
 .film-name {font-size:clamp(24px,2.3vw,38px);letter-spacing:.05em; margin-bottom:18px; opacity:0; transform:translateY(9px); transition:opacity .85s,transform .85s}
@@ -10,7 +10,7 @@
 @media(max-width:767px){
 .film-hero {display:block}
 .film-frame {width:100%;height:min(177.734375vw,100svh);inset:0 0 auto}
-.film-frame video {width:100%;mask-image:linear-gradient(black 49%,transparent 94%);mask-composite:add}
+.film-frame video, .film-frame .film-still {width:100%;mask-image:linear-gradient(black 49%,transparent 94%);mask-composite:add}
 .film-content {padding: min(103vw,58svh) 7vw 72px}
 .film-copy {width:100%}
 .film-name {font-size:25px;margin-bottom:10px}
@@ -50,3 +50,8 @@
 @media (prefers-reduced-motion: reduce) {
   .film-signature.signing path { animation: none; opacity: 1; stroke-dashoffset: 0; }
 }
+
+.film-frame video { aspect-ratio:512/910; opacity:0; transition:opacity .22s }
+.film-frame .film-still { transition:opacity .22s; filter:blur(9px) }
+.film-frame.in-motion video { opacity:1 }
+.film-frame.in-motion .film-still { opacity:0 }

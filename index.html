@@ -3,11 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      if (location.pathname === '/' && !location.hash) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'fetch';
+        link.crossOrigin = 'anonymous';
+        link.href = '/video/kavust.mp4';
+        document.head.append(link);
+      }
+    </script>
+    <style>
+      html { background: #090909 }
+      #film-intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; background: #090909; color: #d6bc7b; pointer-events: none; transition: opacity .32s }
+      #film-intro span { font: 400 clamp(20px, 5vw, 30px) Georgia, serif; letter-spacing: .35em; padding-left: .35em }
+      #film-intro::after { content: ""; margin: 21px auto 0; height: 1px; width: 72px; background: currentColor; animation: breathe 1.3s ease-in-out infinite alternate }
+      @keyframes breathe { from { transform: scaleX(.2); opacity: .25 } to { transform: scaleX(1); opacity: 1 } }
+      @media(prefers-reduced-motion:reduce){ #film-intro::after { animation:none } }
+    </style>
     <title>İbrahim Kavüşt - Restaurant Manager</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
   </head>
   <body>
+    <script>
+      if (location.pathname === '/' && !location.hash) {
+        const intro = document.createElement('div');
+        intro.id = 'film-intro';
+        intro.setAttribute('aria-hidden','true');
+        const brand = document.createElement('span');
+        brand.textContent = 'KAVÜŞT';
+        intro.append(brand);
+        document.body.append(intro);
+        const dismiss = () => {
+          intro.style.opacity = '0';
+          setTimeout(() => intro.remove(), 350);
+        };
+        window.addEventListener('film-ready', dismiss, {once:true});
+        window.addEventListener('scroll', dismiss, {once:true, passive:true});
+        window.addEventListener('keydown', dismiss, {once:true});
+        setTimeout(dismiss, 4500);
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
